@@ -145,6 +145,7 @@ class OpenDxpDataImporterBundle extends AbstractOpenDxpBundle implements Depende
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/gallery.js',
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/imageAdvanced.js',
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/loadDataObject.js',
+            '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/loadDataObjectWithMetadata.js',
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/objectField.js',
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/reduceArrayKeyValuePairs.js',
             '/bundles/opendxpdataimporter/js/opendxp/configuration/components/mapping/operator/flattenArray.js',

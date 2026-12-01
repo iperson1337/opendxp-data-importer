@@ -17,9 +17,11 @@ namespace OpenDxp\Bundle\DataImporterBundle\Mapping\DataTarget;
 
 use Exception;
 use OpenDxp\Bundle\DataImporterBundle\Exception\InvalidConfigurationException;
+use OpenDxp\Bundle\DataImporterBundle\Mapping\Type\RelationWithMetadata;
 use OpenDxp\Model\DataObject;
 use OpenDxp\Model\DataObject\Data\ElementMetadata;
 use OpenDxp\Model\DataObject\Data\ObjectMetadata;
+use OpenDxp\Model\Element\DirtyIndicatorInterface;
 use OpenDxp\Model\Element\Service;
 use Override;
 
@@ -66,10 +68,16 @@ class ManyToManyRelation extends Direct
 
                 $setter = 'set' . ucfirst($fieldName);
                 $getter = 'get' . ucfirst($fieldName);
+                $columnKeys = method_exists($fieldDefinition, 'getColumnKeys') ? $fieldDefinition->getColumnKeys() : [];
                 $valueContainer->$setter(
-                    $this->getMergedDataArray($valueContainer, $getter, $fieldDefinition->getFieldtype(), $data),
+                    $this->getMergedDataArray($valueContainer, $getter, $fieldDefinition->getFieldtype(), $data, $columnKeys),
                     $this->language
                 );
+                // isEqual() связей сравнивает только объекты: новое значение колонки у той же
+                // связи без явной пометки не сохранится.
+                if ($this->hasRelationMetadata($data) && $valueContainer instanceof DirtyIndicatorInterface) {
+                    $valueContainer->markFieldDirty($fieldName, true);
+                }
 
                 break;
 
@@ -82,10 +90,11 @@ class ManyToManyRelation extends Direct
     /**
      * @param object $valueContainer
      * @param mixed $data
+     * @param list<string> $columnKeys колонки метаданных advanced-поля
      *
      * @throws Exception
      */
-    protected function getMergedDataArray($valueContainer, string $getter, string $fieldType, $data): array
+    protected function getMergedDataArray($valueContainer, string $getter, string $fieldType, $data, array $columnKeys = []): array
     {
         if (null === $data) {
             return [];
@@ -123,6 +132,9 @@ class ManyToManyRelation extends Direct
                     foreach ($currentData as $metaDataObject) {
                         $newData[$metaDataObject->getObject()->getId()] = $metaDataObject;
                     }
+                }
+                if ($this->hasRelationMetadata($data)) {
+                    return $this->mergeRelationMetadata($newData, $data, $fieldType, $columnKeys);
                 }
                 foreach ($data as $dataObject) {
                     if ($this->overwriteMode == self::OVERWRITE_MODE_REPLACE || !isset($newData[$dataObject->getId()])) {
@@ -170,5 +182,61 @@ class ManyToManyRelation extends Direct
         }
 
         return array_values($newData);
+    }
+
+    /**
+     * @param mixed $data
+     */
+    private function hasRelationMetadata($data): bool
+    {
+        if (!is_array($data)) {
+            return false;
+        }
+        foreach ($data as $item) {
+            if ($item instanceof RelationWithMetadata) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Связи с метаданными (оператор `loadDataObjectWithMetadata`). Уже существующая связь
+     * получает новые значения колонок — без этого импорт в режиме `merge` не мог обновить
+     * метаданные. Связь, помеченная на снятие, убирается. Новая связь создаётся с колонками
+     * поля, иначе метаданные не сохраняются.
+     *
+     * @param array<int|string, ObjectMetadata> $current связи поля по id объекта (пусто в режиме `replace`)
+     * @param array<mixed> $data
+     * @param list<string> $columnKeys
+     *
+     * @return list<ObjectMetadata>
+     */
+    private function mergeRelationMetadata(array $current, array $data, string $fieldType, array $columnKeys): array
+    {
+        foreach ($data as $item) {
+            if (!$item instanceof RelationWithMetadata) {
+                continue;
+            }
+            $id = $item->object->getId();
+            if ($item->remove) {
+                unset($current[$id]);
+                continue;
+            }
+            $relation = $current[$id] ?? new ObjectMetadata($this->fieldName, $columnKeys, $item->object);
+            $relation->setColumns($columnKeys);
+            $metadata = $relation->getData();
+            foreach ($item->metadata as $column => $value) {
+                if (!in_array($column, $columnKeys, true)) {
+                    throw new InvalidConfigurationException(sprintf('Column "%s" is not defined in relation field "%s" (%s).', $column, $this->fieldName, $fieldType));
+                }
+                $metadata[$column] = $value;
+            }
+            $relation->setData($metadata);
+            $current[$id] = $relation;
+        }
+
+        return array_values($current);
     }
 }

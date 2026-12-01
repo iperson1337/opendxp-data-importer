@@ -20,7 +20,7 @@ opendxp.plugin.opendxpDataImporterBundle.configuration.components.mapping.datata
     transformationResultType: null,
 
     isTransformationResultTypeValid: function(transformationResultType) {
-        const validTypes = ['advancedDataObject', 'dataObjectArray', 'assetArray', 'advancedAssetArray'];
+        const validTypes = ['advancedDataObject', 'advancedDataObjectArray', 'dataObjectArray', 'assetArray', 'advancedAssetArray'];
         return validTypes.includes(transformationResultType);
     },
 
