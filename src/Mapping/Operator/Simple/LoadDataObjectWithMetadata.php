@@ -26,8 +26,8 @@ use Override;
  * (по id, пути или атрибуту), значения ложатся в колонки `metadataColumns` по порядку.
  *
  * Результат — список из одного {@see RelationWithMetadata} для data target `manyToManyRelation`
- * и поля `advancedManyToManyObjectRelation`; пустой ключ — пустой список. Ключ, по которому
- * объект не найден, отклоняет строку ({@see InvalidInputException}).
+ * и поля `advancedManyToManyObjectRelation`. Пустой ключ и ключ, по которому объект не найден,
+ * отклоняют строку ({@see InvalidInputException}).
  * Пустая строка в значении колонки — `null`. Если все колонки пусты, а `removeIfMetadataEmpty`
  * включён, связь помечается на снятие: в режиме `merge` она убирается из поля.
  */
@@ -67,6 +67,9 @@ class LoadDataObjectWithMetadata extends LoadDataObject
     {
         $values = is_array($inputData) ? array_values($inputData) : [$inputData];
         $key = $values[0] ?? null;
+        if (!$dryRun && (!is_scalar($key) || trim((string) $key) === '')) {
+            throw new InvalidInputException('не указан объект для связи');
+        }
         $object = parent::process($key, $dryRun);
         if (!$object instanceof Concrete) {
             // Ключ есть, а объекта нет — строку отклоняем: иначе она «импортирована успешно»,
