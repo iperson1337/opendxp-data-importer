@@ -66,6 +66,10 @@ services:
         tags:
             - { name: "opendxp.datahub.data_importer.operator", type: "loadDataObject" }
 
+    OpenDxp\Bundle\DataImporterBundle\Mapping\Operator\Simple\LoadDataObjectWithMetadata:
+        tags:
+            - { name: "opendxp.datahub.data_importer.operator", type: "loadDataObjectWithMetadata" }
+
     OpenDxp\Bundle\DataImporterBundle\Mapping\Operator\Simple\ObjectField:
         tags:
             - { name: "opendxp.datahub.data_importer.operator", type: "objectField" }
