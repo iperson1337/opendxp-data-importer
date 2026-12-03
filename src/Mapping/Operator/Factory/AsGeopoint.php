@@ -26,11 +26,25 @@ class AsGeopoint extends AbstractOperator
     /**
      * @param mixed $inputData
      *
-     * @return GeoCoordinates
+     * @return GeoCoordinates|null null, если пусты и широта, и долгота
      */
     public function process($inputData, bool $dryRun = false)
     {
-        return new GeoCoordinates($inputData[0] ?? null, $inputData[1] ?? null);
+        $latitude = $inputData[0] ?? null;
+        $longitude = $inputData[1] ?? null;
+
+        // Именно null, а не пустой GeoCoordinates: объект для поля «не пуст», и при
+        // writeIfSourceIsEmpty: false строка без координат стёрла бы заполненную точку.
+        if ($this->isBlank($latitude) && $this->isBlank($longitude)) {
+            return null;
+        }
+
+        return new GeoCoordinates($latitude, $longitude);
+    }
+
+    private function isBlank(mixed $value): bool
+    {
+        return $value === null || (is_string($value) && trim($value) === '');
     }
 
     /**
